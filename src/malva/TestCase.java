@@ -103,6 +103,13 @@ public class TestCase {
     return new File(dir, name);
   }
 
+  protected static void loadJniLibrary(String name) {
+    String dir = System.getenv("MALVA_NATIVE_DIR");
+    if (dir == null)
+      fail("MALVA_NATIVE_DIR is not set");
+    System.load(new File(dir, "jni/lib" + name + ".so").getAbsolutePath());
+  }
+
   protected static boolean isOpenJdk() {
     String runtimeName = System.getProperty("java.runtime.name");
     String vmName = System.getProperty("java.vm.name");
