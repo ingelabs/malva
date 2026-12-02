@@ -46,7 +46,7 @@ public class PrintStreamTest extends TestCase {
     }, NullPointerException.class);
     assertThrows(new Block() {
       @Override public void run() throws UnsupportedEncodingException {
-        new PrintStream(out, true, null);
+        new PrintStream(out, true, (String) null);
       }
     }, NullPointerException.class);
     assertThrows(new Block() {
