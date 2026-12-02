@@ -186,7 +186,7 @@ public class SystemTest extends TestCase {
   public static void testInheritedChannel() {
     try {
       if (System.inheritedChannel() != null) {
-        assertTrue(Channel.class.isInstance(System.inheritedChannel().getClass()));
+        assertTrue(Channel.class.isInstance(System.inheritedChannel()));
       }
     } catch (IOException e) {
       fail("testInheritedChannel failed: " + e.getMessage());
