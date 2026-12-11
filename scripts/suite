@@ -3,12 +3,78 @@
 run=0
 failed=0
 
+# Tests can declare groups they belong to with this syntax:
+#
+#   // @groups display slow     (Java tests)
+#   # @groups display slow      (shell tests)
+#
+# Tests that belong to any of the groups listed in SUITE_SKIP_GROUPS
+# (separated by spaces or commas) are skipped.
+groups_tag='^[[:space:]]*(//|#)[[:space:]]*@groups[[:space:]]+'
+skip_groups=""
+
+# True if $1 is one of the space-separated words in $2.
+function in_list
+{
+  case " $2 " in
+    *" $1 "*) return 0 ;;
+  esac
+  return 1
+}
+
+# Add a group to the list of groups to skip, and print a message.
+function skip_group
+{
+  in_list "$1" "$skip_groups" && return
+
+  skip_groups="$skip_groups $1"
+  echo "Skipping '$1' tests: $2"
+}
+
+# Print the groups of a test. Fails if the source mentions @groups
+# on a line without the expected syntax.
+function groups_of
+{
+  local src
+  case "$1" in
+    *.class) src=${1%.class}.java ;;
+    *.sh)    src=$1 ;;
+  esac
+  [ -f "$src" ] || return 0
+
+  # Fail if a @groups line doesn't match the expected syntax
+  if grep -vE "$groups_tag" "$src" | grep -q '@groups'; then
+    return 1
+  fi
+
+  # Print the groups, one per line
+  sed -nE "s,$groups_tag,,p" "$src"
+}
+
 function check
 {
+  local name groups group
   name=${1#src/}
+  name=${name%.class}
+
+  # Count test as failed if the @groups tag is malformed
+  if ! groups=$(groups_of "$1"); then
+    echo "$name: FAILED (malformed @groups tag)"
+    [ "$SUITE_RUN_ALL" != "1" ] && exit 1
+    failed=$((failed + 1))
+    run=$((run + 1))
+    return
+  fi
+  # Skip the test if it belongs to a group in $skip_groups
+  for group in $groups; do
+    if in_list "$group" "$skip_groups"; then
+      echo "$name: SKIPPED ($group)"
+      return
+    fi
+  done
+
   case "$1" in
     *.class)
-      name=${name%.class}
       $JAVA -cp src "$name"
       ;;
     *.sh)
@@ -17,13 +83,17 @@ function check
   esac
   if [ "$?" != "0" ]; then
     echo "$name: FAILED"
-    failed=$((failed + 1))
     [ "$SUITE_RUN_ALL" != "1" ] && exit 1
+    failed=$((failed + 1))
   else
     echo "$name: OK"
   fi
   run=$((run + 1))
 }
+
+for group in ${SUITE_SKIP_GROUPS//,/ }; do
+  skip_group "$group" "disabled by SUITE_SKIP_GROUPS"
+done
 
 for t in $(find src \( -name "*Test.class" -o -name "*test.sh" \) | sort -f); do
   check $t
