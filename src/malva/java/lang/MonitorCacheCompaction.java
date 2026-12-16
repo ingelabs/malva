@@ -1,11 +1,10 @@
 package malva.java.lang;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 
 import malva.TestCase;
+import malva.UnsafeUtils;
 
 /**
  * Regression test for a VM crash during heap compaction when the
@@ -27,6 +26,7 @@ public class MonitorCacheCompaction extends TestCase {
   public static void testMonitorCacheCompaction() throws Exception {
     createDeadMonitor();
     clobberStack(64);
+    clobberNativeStack();
 
     // GC 1: the object dies; its (deflated) monitor stays in the cache
     System.gc();
@@ -67,20 +67,9 @@ public class MonitorCacheCompaction extends TestCase {
       o.wait(1);
     }
 
-    // Read o's address: store it in an array and read the slot as a long
-    Class<?> uc = Class.forName("sun.misc.Unsafe");
-    Object unsafe = getUnsafe(uc);
-    Method baseOffset = uc.getMethod("arrayBaseOffset", Class.class);
-    Method getLong = uc.getMethod("getLong", Object.class, long.class);
-
-    // Two elements: on 32-bit VMs the 8-byte read also takes the second,
-    // null slot, so the extra bits read as zero
-    Object[] holder = { o, null };
-    long base = ((Integer) baseOffset.invoke(unsafe, Object[].class)).longValue();
-    staleAddress = ((Long) getLong.invoke(unsafe, holder, Long.valueOf(base))).longValue();
+    staleAddress = UnsafeUtils.addressOf(o);
     probe = new WeakReference<Object>(o);
 
-    holder[0] = null;
     o = null;
     before = after = null;
   }
@@ -97,20 +86,17 @@ public class MonitorCacheCompaction extends TestCase {
   }
 
   /**
-   * Returns the Unsafe instance. It is read from the private static
-   * field that holds it, because the OpenJDK class library hides
-   * Unsafe.getUnsafe() from reflection. The field has a different
-   * name in each class library, so it is found by its type.
+   * Overwrites native stack slots (interpreter C frame locals, register
+   * spills) that can still hold a copy of the object reference, which
+   * the conservative GC would keep marking.
    */
-  private static Object getUnsafe(Class<?> unsafeClass) throws Exception {
-    for (Field field : unsafeClass.getDeclaredFields()) {
-      if (Modifier.isStatic(field.getModifiers()) && field.getType() == unsafeClass) {
-        field.setAccessible(true);
-        return field.get(null);
-      }
-    }
-    fail("No static field of type sun.misc.Unsafe");
-    return null;
+  private static void clobberNativeStack() throws Exception {
+    // A reflective invocation re-enters the interpreter and rewrites
+    // native state. Not guaranteed, observed empirically; without this,
+    // the test skips with "object not collected" on 32-bit x86.
+    Method m = Integer.class.getMethod("valueOf", int.class);
+    for (int i = 0; i < 10; i++)
+      m.invoke(null, Integer.valueOf(0));
   }
 
   public static void main(String[] args) throws Exception {
