@@ -11,7 +11,12 @@ import malva.TestCase;
  * standard input closed. Closing stdin cannot be undone and would
  * affect every test running afterwards in the same JVM, so these
  * tests live in their own class.
+ *
+ * OpenJDK does not actually close stdin internally; attempting to close
+ * it from Java redirects it to /dev/null instead, so these tests are
+ * only applicable to GNU Classpath.
  */
+// @groups classpath
 public class ProcessClosedStdioTest extends TestCase {
 
   public static void testChildFds() throws Exception {
@@ -54,14 +59,6 @@ public class ProcessClosedStdioTest extends TestCase {
   }
 
   public static void main(String[] args) throws Exception {
-    // OpenJDK does not actually close stdin internally; attempting to close
-    // it from Java redirects it to /dev/null instead, so the following tests
-    // are not applicable.
-    if (isOpenJdk()) {
-      logSkip("ProcessClosedStdioTest: JVM redirects fd 0 instead of closing it");
-      return;
-    }
-
     new FileInputStream(FileDescriptor.in).close();
 
     // Do not open files after this point, as they would reuse fd 0
