@@ -14,6 +14,13 @@ public class CheckGroups {
   }
 
   private static void checkDisplay() {
+    // Avoid initialising the toolkit if the display group is already
+    // skipped.
+    String skipped = System.getenv("SUITE_SKIP_GROUPS");
+    if (skipped != null
+        && (" " + skipped.replace(',', ' ') + " ").indexOf(" display ") >= 0)
+      return;
+
     // DISPLAY must exist on X11 platforms; do not check it on macOS and
     // Windows. Check it before loading the toolkit, as the GTK peers in
     // GNU Classpath exit the VM if they cannot open the display.
