@@ -4,9 +4,10 @@ import java.awt.AWTEvent;
 import java.awt.Component;
 import java.awt.event.ActionEvent;
 
-import malva.AwtTestUtils;
 import malva.TestCase;
 
+// Dispatching an event initializes the default toolkit
+// @groups display
 public class ComponentTest extends TestCase {
 
   private static class ActionComponent extends Component {
@@ -41,10 +42,6 @@ public class ComponentTest extends TestCase {
   }
 
   public static void main(String[] args) {
-    // Dispatching an event initializes the default toolkit
-    if (!AwtTestUtils.checkDisplay("ComponentTest"))
-      return;
-
     testDispatchActionEvent();
   }
 }

@@ -9,7 +9,8 @@ failed=0
 #   # @groups display slow      (shell tests)
 #
 # Tests that belong to any of the groups listed in SUITE_SKIP_GROUPS
-# (separated by spaces or commas) are skipped.
+# (separated by spaces or commas) are skipped, as well as those in
+# groups that malva.CheckGroups reports as unavailable.
 groups_tag='^[[:space:]]*(//|#)[[:space:]]*@groups[[:space:]]+'
 skip_groups=""
 
@@ -28,7 +29,7 @@ function skip_group
   in_list "$1" "$skip_groups" && return
 
   skip_groups="$skip_groups $1"
-  echo "Skipping '$1' tests: $2"
+  echo "Skipping test group '$1': $2"
 }
 
 # Print the groups of a test. Fails if the source mentions @groups
@@ -94,6 +95,15 @@ function check
 for group in ${SUITE_SKIP_GROUPS//,/ }; do
   skip_group "$group" "disabled by SUITE_SKIP_GROUPS"
 done
+
+# Skip the groups that cannot run in this environment
+if ! unavailable=$($JAVA -cp src malva.CheckGroups); then
+  echo "malva/CheckGroups: FAILED"
+  exit 1
+fi
+while IFS='|' read -r group reason; do
+  [ -n "$group" ] && skip_group "$group" "$reason"
+done <<< "$unavailable"
 
 for t in $(find src \( -name "*Test.class" -o -name "*test.sh" \) | sort -f); do
   check $t

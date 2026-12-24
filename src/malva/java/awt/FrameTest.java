@@ -3,9 +3,9 @@ package malva.java.awt;
 import java.awt.Frame;
 import java.awt.Toolkit;
 
-import malva.AwtTestUtils;
 import malva.TestCase;
 
+// @groups display
 public class FrameTest extends TestCase {
 
   public static void testSetState() {
@@ -29,9 +29,6 @@ public class FrameTest extends TestCase {
   }
 
   public static void main(String[] args) {
-    if (!AwtTestUtils.checkDisplay("FrameTest"))
-      return;
-
     testSetState();
   }
 }

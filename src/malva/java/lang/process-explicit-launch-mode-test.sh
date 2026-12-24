@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# @groups classpath
+
 property=gnu.lang.process.posixSpawn
 tests=(
   malva.java.lang.ProcessTest
@@ -15,17 +17,6 @@ case "$(uname -s)" in
     exit 0
     ;;
 esac
-
-properties=$($JAVA -cp src malva.DumpSystemProperties)
-if [ "$?" != "0" ]; then
-  exit 1
-fi
-
-grep -qF 'gnu.classpath.version=' <<< "$properties"
-if [ "$?" != "0" ]; then
-  echo "SKIP: $(basename "$0"): requires GNU Classpath"
-  exit 0
-fi
 
 for value in false true; do
   printf 'Running process tests with [%s=%s]: ' "$property" "$value"
