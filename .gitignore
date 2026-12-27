@@ -1,3 +1,4 @@
 *.class
 compile-classes
+compile-jasm
 build/

@@ -1,0 +1,14 @@
+AsmTools is a set of tools for assembling and disassembling
+Java class files, developed by the OpenJDK project
+(https://wiki.openjdk.org/display/CodeTools/asmtools). Malva
+uses its Jasm assembler to build the .jasm files used by some
+of the tests.
+
+The asmtools.jar in this directory is an unmodified copy of
+asmtools-core-7.0.b10-ea.jar from Maven Central. Source code
+is also available from the same location:
+
+https://repo1.maven.org/maven2/org/openjdk/asmtools/asmtools-core/7.0.b10-ea/
+
+AsmTools is licensed under the GNU General Public License,
+version 2. See the LICENSE file in this directory.
