@@ -29,7 +29,7 @@ JNI_OUTPUT_DIR := $(NATIVE_OUTPUT_DIR)/jni
 JNI_LIBS := $(patsubst native/jni/%.c,$(JNI_OUTPUT_DIR)/lib%.so,$(JNI_SRC))
 
 ifndef JNI_CFLAGS
-JNI_CFLAGS := $(shell JAVAC='$(JAVAC)' sh ./print_jni_cflags.sh)
+JNI_CFLAGS := $(shell JAVAC='$(JAVAC)' JAVA_HOME='$(JAVA_HOME)' sh ./print_jni_cflags.sh)
 endif
 
 MALVA_NATIVE_DIR := $(abspath $(NATIVE_OUTPUT_DIR))
