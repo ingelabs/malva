@@ -3,6 +3,9 @@ JAVA	?= java
 JAVAC	?= javac
 CC	?= cc
 
+# Do not use $(JAVA) here, as that is the JVM under test
+JASM	?= java -jar tools/asmtools/asmtools.jar jasm
+
 export JAVA
 
 # Make the build silent by default
@@ -17,6 +20,7 @@ endif
 export E Q
 
 SRC := $(shell find src -name '*.java')
+JASM_SRC := $(shell find src -name '*.jasm')
 NATIVE_SRC := $(wildcard native/*.c)
 NATIVE_OUTPUT_DIR := build/native
 NATIVE_HELPERS := $(patsubst native/%.c,$(NATIVE_OUTPUT_DIR)/%,$(NATIVE_SRC))
@@ -37,10 +41,17 @@ export MALVA_NATIVE_DIR
 
 all: compile-classes native-helpers jni-libs
 
-compile-classes: $(SRC)
+compile-classes: $(SRC) | compile-jasm
 	$(E) "  JAVAC   " $?
 	$(Q) $(JAVAC) -g -Xlint:unchecked -source 1.6 -target 1.6 -encoding utf8 -cp src $?
 	$(Q) touch compile-classes
+
+compile-jasm: $(JASM_SRC)
+ifneq ($(JASM_SRC),)
+	$(E) "  JASM    " $?
+	$(Q) $(JASM) -d src $?
+endif
+	$(Q) touch compile-jasm
 
 native-helpers: $(NATIVE_HELPERS)
 
@@ -74,7 +85,7 @@ checkall: all
 clean:
 	$(E) "  CLEAN"
 	$(Q) - find src/ -name "*.class" | xargs rm -f
-	$(Q) rm -f compile-classes
+	$(Q) rm -f compile-classes compile-jasm
 	$(Q) rm -rf build
 
 .PHONY: all native-helpers jni-libs check checkall clean

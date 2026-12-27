@@ -30,6 +30,8 @@ To build and run the suite you need:
 - GNU make and Bash.
 - A Java compiler supporting `-source 1.6 -target 1.6` (for example, `javac`
   from JDK 8 or JDK 11).
+- A `java` command to run the bundled bytecode assembler during the build
+  (must support Java 8).
 - A Java runtime (JVM + class library) to be tested. It does not need to
   come from the same Java implementation as the compiler.
 - A C compiler and JNI development headers for the native tests.
@@ -38,10 +40,11 @@ The build attempts to locate JNI headers automatically. Set `JAVA_HOME` to
 a suitable JDK if necessary, or provide the include flags explicitly via
 `JNI_CFLAGS`.
 
-## Running tests
+## Using Malva
 
-To compile the test suite and run it using the default `javac` and `java`
-commands:
+### Building and running the suite
+
+To compile the test suite and run it:
 
 ```sh
 make check
@@ -54,20 +57,34 @@ and obtain a summary even if some fail:
 make checkall
 ```
 
-To select an alternative compiler or JVM, set `JAVAC` and `JAVA`:
+Run `make` to build without running the tests, `make clean` to remove
+generated files.
+
+The following variables can be used to configure the build and the runner:
+
+| Variable            | Purpose                                               |
+| ------------------- | ----------------------------------------------------- |
+| `JAVA`              | JVM under test (default `java`)                       |
+| `JAVAC`             | Java compiler (default `javac`)                       |
+| `JASM`              | bytecode assembler (default `java -jar tools/asmtools/asmtools.jar jasm`) |
+| `CC`                | C compiler for the native helpers (default `cc`)      |
+| `JAVA_HOME`         | location of JDK providing JNI headers (optional)      |
+| `JNI_CFLAGS`        | JNI header flags (autodetected)                       |
+| `SUITE_SKIP_GROUPS` | test groups to skip                                   |
+| `V`                 | set to `1` for verbose build output                   |
+
+Any of these can be set on the command line, for example:
 
 ```sh
-make check JAVAC=ecj JAVA='jamvm -Xmx128m'
+make check JAVAC=ecj JAVA='jamvm -Xmx128m' SUITE_SKIP_GROUPS=slow
 ```
 
-Run `make` to build without running the tests, `make clean` to remove generated
-files, and set `V=1` to enable verbose build output.
+### Running a single test
 
-To run a single test, build the suite and launch the test class directly
-using the JVM under test:
+To run a single test, build the suite (`make`) and launch the test
+class directly using the JVM under test:
 
 ```sh
-make
 jamvm -cp src malva.java.lang.StringTest
 ```
 
@@ -102,6 +119,13 @@ public class ExampleTest extends TestCase {
 
 A test succeeds when it exits with status zero. Failed assertions throw an
 `AssertionError`, causing the process to exit with a non-zero status.
+
+### Bytecode
+
+Some tests need bytecode that a Java compiler cannot generate, or that
+must not depend on the compiler used. This code can be written in `.jasm`
+files, and is automatically assembled using Jasm, the assembler from
+[AsmTools](tools/asmtools/README).
 
 ### Shell tests
 
@@ -151,7 +175,7 @@ declare a group are run normally.
 To exclude tests belonging to particular groups, set `SUITE_SKIP_GROUPS`:
 
 ```sh
-SUITE_SKIP_GROUPS='display,slow' make checkall
+make checkall SUITE_SKIP_GROUPS='display,slow'
 ```
 
 Group names in `SUITE_SKIP_GROUPS` can be separated by commas or spaces.
