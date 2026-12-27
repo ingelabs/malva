@@ -1,0 +1,23 @@
+package malva/java/lang/invoke;
+
+super public class LdcConstants version 51:0 {
+  /* The target of the MethodHandle constant */
+  public static Method target:"()I" stack 1 locals 0 {
+    bipush 42;
+    ireturn;
+  }
+
+  public static Method mh:"()Ljava/lang/Object;" stack 1 locals 0 {
+    ldc MethodHandle REF_invokeStatic:Method malva/java/lang/invoke/LdcConstants.target:"()I";
+    areturn;
+  }
+
+  /* MethodType objects are interned by signature. Use LdcConstants
+   * in the signature so that it is unique to this test, and the
+   * first call to mt() creates the MethodType.
+   */
+  public static Method mt:"()Ljava/lang/Object;" stack 1 locals 0 {
+    ldc MethodType "(Lmalva/java/lang/invoke/LdcConstants;)J";
+    areturn;
+  }
+}
